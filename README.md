@@ -1,6 +1,6 @@
 # EKS upgrade node-roll tools
 
-Two small Bash scripts used to roll Karpenter nodes after EKS version upgrades
+Small Bash scripts used to check and roll Karpenter nodes after EKS version upgrades
 (1.31 to 1.35, eleven upgrades without planned downtime). They go with the article
 "Two outages, then seven upgrades without planned downtime".
 
@@ -8,8 +8,10 @@ Two small Bash scripts used to roll Karpenter nodes after EKS version upgrades
 |---|---|---|
 | `pulse-roll.sh <nodepool>` | **Yes** (patches the NodePool's disruption budget) | Replaces drifted nodes a few at a time and waits until no Deployment is at 0 ready before the next node goes. Leaves the pool frozen on every exit. |
 | `roll-watch.sh <old-version>` | No | Watches the roll every two minutes and exits with an alert on Pending pods, too many Deployments at 0 ready, or no progress. |
+| `precheck.sh <cluster> <target-version> [baseline-dir]` | No | Go/no-go checks before a hop: EKS insights, node versions, drifted or deleting NodeClaims, PDBs at zero, do-not-disrupt pods. Saves the baselines `postcheck.sh` compares against. Prints the Terraform plan commands but does not run them. |
+| `postcheck.sh <cluster> [baseline-dir]` | No | Checks after a hop, and again after a day of traffic: control plane and add-ons, nodes, budgets, DaemonSets, StatefulSets, Deployments at 0 ready, autoscalers, monitoring, coredns, Argo CD, controller logs, storage. Diffs against the precheck baselines. |
 
-Requirements: `kubectl`, `jq`, GNU `date`, Karpenter v1 (`NodePool` / `NodeClaim` APIs).
+Requirements: `kubectl`, `jq`, GNU `date`, Karpenter v1 (`NodePool` / `NodeClaim` APIs), and the `aws` CLI for `precheck.sh` and `postcheck.sh`.
 
 ## How we use them
 
